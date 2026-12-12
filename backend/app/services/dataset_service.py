@@ -2,8 +2,11 @@
 
 from __future__ import annotations
 
+import csv
 import io
+import json
 import mimetypes
+import wave
 import zipfile
 from pathlib import Path
 from typing import Optional
@@ -15,6 +18,7 @@ from sqlmodel import Session, select
 from app.core.database import serialize_model
 from app.models.dataset import Dataset, DatasetItem
 from app.schemas.dataset import DatasetCreate
+from app.services.dataset_types import normalize_dataset_format
 from app.services.project_service import get_project_or_404
 from app.services.storage_service import build_dataset_item_key, sha256_bytes, storage
 
@@ -32,6 +36,48 @@ def _extract_image_dimensions(raw: bytes) -> tuple[Optional[int], Optional[int]]
             return int(img.width), int(img.height)
     except (UnidentifiedImageError, OSError, ValueError):
         return None, None
+
+
+def _extract_modality_metadata(dataset_format: str, filename: str, raw: bytes) -> dict[str, object]:
+    fmt = normalize_dataset_format(dataset_format)
+    if fmt == "csv":
+        try:
+            text = raw.decode("utf-8-sig")
+            delimiter = "\t" if filename.lower().endswith(".tsv") else ","
+            rows = list(csv.reader(io.StringIO(text), delimiter=delimiter))
+            headers = rows[0] if rows else []
+            return {
+                "rows": max(0, len(rows) - 1),
+                "columns": len(headers),
+                "headers": headers[:20],
+            }
+        except Exception:
+            return {"parse_error": True}
+    if fmt == "text":
+        try:
+            text = raw.decode("utf-8")
+            lines = [ln for ln in text.splitlines() if ln.strip()]
+            words = text.split()
+            return {"lines": len(lines), "words": len(words), "chars": len(text)}
+        except UnicodeDecodeError:
+            return {"parse_error": True}
+    if fmt == "audio":
+        if filename.lower().endswith(".wav") or raw[:4] == b"RIFF":
+            try:
+                with wave.open(io.BytesIO(raw), "rb") as wf:
+                    frames = wf.getnframes()
+                    rate = wf.getframerate() or 1
+                    return {
+                        "channels": wf.getnchannels(),
+                        "sample_rate": rate,
+                        "duration_s": round(frames / rate, 3),
+                    }
+            except Exception:
+                return {"parse_error": True}
+        return {"extension": Path(filename).suffix.lower(), "size_bytes": len(raw)}
+    if fmt == "video":
+        return {"extension": Path(filename).suffix.lower(), "size_bytes": len(raw)}
+    return {}
 
 
 def _assign_split(index: int, total: int, train_ratio: float = 0.7, val_ratio: float = 0.2) -> str:
@@ -88,7 +134,9 @@ def _store_item_bytes(
 ) -> DatasetItem:
     key = build_dataset_item_key(dataset.project_id, dataset.id, filename)
     uri = storage.save_bytes(key, raw)
-    width, height = _extract_image_dimensions(raw)
+    fmt = normalize_dataset_format(dataset.format)
+    width, height = _extract_image_dimensions(raw) if fmt == "image" else (None, None)
+    meta = _extract_modality_metadata(fmt, filename, raw)
     guessed_type = content_type or mimetypes.guess_type(filename)[0] or "application/octet-stream"
     item = DatasetItem(
         dataset_id=dataset.id,
@@ -99,6 +147,7 @@ def _store_item_bytes(
         sha256=sha256_bytes(raw),
         width=width,
         height=height,
+        metadata_json=json.dumps(meta),
         label_hint=label_hint,
         split=split,
     )
@@ -167,12 +216,15 @@ def ingest_uploaded_dataset(
     project_id: int,
     files: list[UploadFile],
     dataset_name: str = "uploaded-dataset",
+    dataset_format: str = "image",
 ) -> dict[str, object]:
     project = get_project_or_404(session, project_id)
+    normalized_fmt = normalize_dataset_format(dataset_format)
     dataset = Dataset(
         project_id=project_id,
         name=dataset_name,
         source="file upload",
+        format=normalized_fmt,
         items=0,
         validation_status="pending",
     )

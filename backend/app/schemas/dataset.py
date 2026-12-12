@@ -7,13 +7,14 @@ from typing import Literal, Optional
 from pydantic import BaseModel, Field
 
 GeometryType = Literal["bbox", "polygon", "mask", "keypoint", "ocr", "classification"]
-TaskType = Literal["detection", "classification", "segmentation", "keypoint", "ocr"]
+TaskType = Literal["detection", "classification", "segmentation", "keypoint", "ocr", "tabular", "audio", "nlp"]
+DatasetFormatType = Literal["image", "video", "csv", "audio", "text"]
 
 
 class DatasetCreate(BaseModel):
     name: str
     source: str
-    format: str = "image"
+    format: DatasetFormatType = "image"
 
 
 class LabelSchemaCreate(BaseModel):

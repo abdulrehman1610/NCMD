@@ -4,14 +4,14 @@ from __future__ import annotations
 
 from typing import Annotated, Optional
 
-from fastapi import APIRouter, File, HTTPException, Response, UploadFile
+from fastapi import APIRouter, File, Form, HTTPException, Response, UploadFile
 from fastapi.responses import FileResponse
 from pydantic import BaseModel
 
 from app.api.deps import CurrentUser, PaginationDep, SessionDep
 from app.models.dataset import Dataset, DatasetItem
 from app.schemas.dataset import DatasetCreate
-from app.services import augmentation_service, dataset_service, validation_service
+from app.services import augmentation_service, dataset_service, dataset_types, validation_service
 from app.services.augmentation_service import AugmentationRequest, ExportFormat
 from app.services.storage_service import storage
 
@@ -31,6 +31,22 @@ class RemediatePayload(BaseModel):
     remove_corrupt: bool = True
     remove_duplicates: bool = True
     rebalance_splits: bool = False
+
+
+@router.get("/datasets/types")
+def list_supported_dataset_types() -> dict[str, object]:
+    return {"types": dataset_types.list_dataset_type_profiles()}
+
+
+@router.get("/datasets/{dataset_id}/options")
+def get_dataset_options(
+    dataset_id: int,
+    current_user: CurrentUser,
+    session: SessionDep,
+) -> dict[str, object]:
+    dataset = dataset_service.get_dataset_or_404(session, dataset_id)
+    profile = dataset_types.get_dataset_type_profile(dataset.format)
+    return {"dataset_id": dataset.id, "format": dataset.format, **profile}
 
 
 @router.get("/projects/{project_id}/datasets", response_model=list[Dataset])
@@ -64,8 +80,16 @@ def upload_dataset(
     files: Annotated[list[UploadFile], File()],
     current_user: CurrentUser,
     session: SessionDep,
+    dataset_format: str = Form("image"),
+    dataset_name: str = Form("uploaded-dataset"),
 ) -> dict[str, object]:
-    return dataset_service.ingest_uploaded_dataset(session, project_id, files)
+    return dataset_service.ingest_uploaded_dataset(
+        session,
+        project_id,
+        files,
+        dataset_name=dataset_name,
+        dataset_format=dataset_format,
+    )
 
 
 @router.post("/projects/{project_id}/datasets/import")
@@ -75,8 +99,15 @@ def import_dataset(
     current_user: CurrentUser,
     session: SessionDep,
     name: str = "imported-dataset",
+    dataset_format: str = "image",
 ) -> dict[str, object]:
-    return dataset_service.ingest_uploaded_dataset(session, project_id, files, dataset_name=name)
+    return dataset_service.ingest_uploaded_dataset(
+        session,
+        project_id,
+        files,
+        dataset_name=name,
+        dataset_format=dataset_format,
+    )
 
 
 @router.post("/datasets/{dataset_id}/upload")

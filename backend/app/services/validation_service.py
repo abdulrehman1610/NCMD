@@ -18,8 +18,14 @@ def run_dataset_validation(session: Session, dataset_id: int) -> dict[str, Any]:
     items = list(session.exec(select(DatasetItem).where(DatasetItem.dataset_id == dataset_id)).all())
     annotations = list(session.exec(select(Annotation).where(Annotation.dataset_id == dataset_id)).all())
 
-    report = run_dataset_integrity_checks(dataset_id, items, annotations)
+    report = run_dataset_integrity_checks(
+        dataset_id,
+        items,
+        annotations,
+        dataset_format=dataset.format,
+    )
     payload = report.to_dict()
+    payload["dataset_format"] = dataset.format
 
     record = DatasetValidationRecord(
         dataset_id=dataset_id,

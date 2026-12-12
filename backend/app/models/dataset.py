@@ -38,6 +38,7 @@ class DatasetItem(SQLModel, table=True):
     sha256: str = Field(default="", index=True)
     width: Optional[int] = Field(default=None)
     height: Optional[int] = Field(default=None)
+    metadata_json: str = Field(default="{}")
     label_hint: Optional[str] = Field(default=None)
     split: str = Field(default="train")
     created_at: datetime = Field(default_factory=_utc_now)

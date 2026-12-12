@@ -15,8 +15,13 @@ router = APIRouter(prefix="/model-zoo", tags=["model-zoo"])
 def list_model_zoo(
     task: Optional[str] = None,
     framework: Optional[str] = None,
+    dataset_type: Optional[str] = None,
 ) -> dict[str, object]:
-    models = model_zoo_service.list_models(task=task, framework=framework)
+    models = model_zoo_service.list_models(
+        task=task,
+        framework=framework,
+        dataset_type=dataset_type,
+    )
     return {
         "count": len(models),
         "models": models,

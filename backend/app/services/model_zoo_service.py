@@ -125,6 +125,66 @@ MODEL_ZOO_CATALOG: list[dict[str, Any]] = [
         "params_m": 93.7,
         "summary": "Promptable segmentation foundation model ideal for AI-assisted auto-labeling.",
     },
+    {
+        "id": "whisper-base",
+        "name": "Whisper Base",
+        "family": "Whisper",
+        "framework": "PyTorch",
+        "task": "audio",
+        "speed": "fast",
+        "accuracy": "very_high",
+        "recommended_hardware": "CPU or GPU",
+        "params_m": 74.0,
+        "summary": "Multilingual speech recognition and audio transcription transformer.",
+    },
+    {
+        "id": "wav2vec2-base",
+        "name": "Wav2Vec2 Base",
+        "family": "Wav2Vec2",
+        "framework": "PyTorch",
+        "task": "audio",
+        "speed": "fast",
+        "accuracy": "high",
+        "recommended_hardware": "CPU or GPU",
+        "params_m": 95.0,
+        "summary": "Self-supervised audio representation model for sound classification and ASR.",
+    },
+    {
+        "id": "bert-base",
+        "name": "BERT Base Uncased",
+        "family": "BERT",
+        "framework": "PyTorch",
+        "task": "nlp",
+        "speed": "fast",
+        "accuracy": "very_high",
+        "recommended_hardware": "CPU or GPU",
+        "params_m": 110.0,
+        "summary": "Bidirectional text transformer for document classification and entity extraction.",
+    },
+    {
+        "id": "sentence-minilm",
+        "name": "Sentence Transformers MiniLM",
+        "family": "Sentence Transformers",
+        "framework": "PyTorch",
+        "task": "nlp",
+        "speed": "very_fast",
+        "accuracy": "high",
+        "recommended_hardware": "CPU or GPU",
+        "params_m": 22.7,
+        "summary": "Compact semantic embedding encoder for fast text search and classification.",
+    },
+    {
+        "id": "tabnet-gbdt",
+        "name": "TabNet / Gradient Boosted Trees",
+        "family": "Tabular",
+        "framework": "Scikit-Learn / PyTorch",
+        "task": "tabular",
+        "speed": "very_fast",
+        "accuracy": "very_high",
+        "recommended_hardware": "CPU",
+        "params_m": 1.2,
+        "summary": "Structured CSV/tabular classifier and regressor with automatic feature importance.",
+    },
 ]
 
 TRAINING_PRESETS: dict[str, dict[str, Any]] = {
@@ -165,8 +225,18 @@ TRAINING_PRESETS: dict[str, dict[str, Any]] = {
 }
 
 
-def list_models(task: str | None = None, framework: str | None = None) -> list[dict[str, Any]]:
+def list_models(
+    task: str | None = None,
+    framework: str | None = None,
+    dataset_type: str | None = None,
+) -> list[dict[str, Any]]:
     results = MODEL_ZOO_CATALOG
+    if dataset_type:
+        from app.services.dataset_types import get_dataset_type_profile
+
+        profile = get_dataset_type_profile(dataset_type)
+        allowed_tasks = {t["value"].lower() for t in profile["compatible_tasks"]}
+        results = [m for m in results if m["task"].lower() in allowed_tasks]
     if task:
         results = [m for m in results if m["task"].lower() == task.lower()]
     if framework:
