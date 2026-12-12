@@ -153,6 +153,7 @@ export function renderDatasetsList(datasets) {
             (dataset) => `
         <tr>
             <td>${dataset.name} (v${dataset.version || 1})</td>
+            <td><span class="pill">${(dataset.format || 'image').toUpperCase()}</span></td>
             <td>${dataset.source}</td>
             <td>${dataset.items} items</td>
             <td><span class="pill">${dataset.validation_status || 'pending'}</span></td>
@@ -165,7 +166,7 @@ export function renderDatasetsList(datasets) {
     `,
         )
         .join('');
-    container.innerHTML = `<table><thead><tr><th>Name</th><th>Source</th><th>Items</th><th>Health</th><th>Actions</th></tr></thead><tbody>${rows}</tbody></table>`;
+    container.innerHTML = `<table><thead><tr><th>Name</th><th>Type</th><th>Source</th><th>Items</th><th>Health</th><th>Actions</th></tr></thead><tbody>${rows}</tbody></table>`;
 }
 
 export function renderValidationReport(report) {

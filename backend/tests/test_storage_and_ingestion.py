@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import io
 import zipfile
+from uuid import uuid4
 
 from PIL import Image
 
@@ -47,8 +48,9 @@ def test_zip_import_version_snapshot_and_split_rebalance(client, auth_headers):
         zf.writestr("ok/img3.png", _make_png(40, 40, (0, 200, 0)))
         zf.writestr("ok/img4.png", _make_png(40, 40, (10, 220, 10)))
 
+    ds_name = f"factory-zip-{uuid4().hex[:6]}"
     imported = client.post(
-        "/api/v1/projects/1/datasets/import?name=factory-zip",
+        f"/api/v1/projects/1/datasets/import?name={ds_name}",
         files=[("files", ("batch.zip", archive_buf.getvalue(), "application/zip"))],
         headers=auth_headers,
     )

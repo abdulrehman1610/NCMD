@@ -1,9 +1,9 @@
 import * as api from './api.js';
 import { initAnnotator, openAnnotator } from './annotator.js';
-import { getActiveDatasetId, initExplorer, loadExplorer, setOnSelectItem } from './explorer.js';
+import { getActiveDatasetId, getActiveDatasetOptions, initExplorer, loadExplorer, setOnSelectItem } from './explorer.js';
 import { clearSession, loadStoredSession, setSession, state } from './state.js';
 import { initTrainingMonitor, refreshTrainingMonitor } from './training_monitor.js';
-import { initWizard, loadModelZoo, setOnWizardComplete } from './wizard.js';
+import { getDatasetTypeProfileById, initWizard, loadModelZoo, setOnWizardComplete } from './wizard.js';
 import {
     navigateToSection,
     populateProjectSelectors,
@@ -166,6 +166,17 @@ function bindEvents() {
         if (event.target.value) loadDatasets(event.target.value);
     });
 
+    document.getElementById('datasetTypeSelect').addEventListener('change', (event) => {
+        const selectedType = event.target.value;
+        const profile = getDatasetTypeProfileById(selectedType);
+        const inputEl = document.getElementById('uploadInput');
+        const hintEl = document.getElementById('datasetTypeHint');
+        if (profile) {
+            inputEl.setAttribute('accept', profile.accept);
+            hintEl.textContent = profile.upload_hint;
+        }
+    });
+
     document.getElementById('loginTabBtn').addEventListener('click', () => switchAuthTab('login'));
     document.getElementById('registerTabBtn').addEventListener('click', () => switchAuthTab('register'));
     document.getElementById('refreshDashboardBtn').addEventListener('click', loadDashboard);
@@ -259,6 +270,8 @@ function bindEvents() {
         event.preventDefault();
         if (!requireSignedIn()) return;
         const projectId = document.getElementById('projectSelect').value;
+        const datasetType = document.getElementById('datasetTypeSelect').value || 'image';
+        const datasetName = document.getElementById('datasetNameInput').value.trim() || `${datasetType}-dataset`;
         const files = document.getElementById('uploadInput').files;
         if (!projectId) {
             document.getElementById('uploadStatus').textContent = 'Select a project first.';
@@ -268,9 +281,9 @@ function bindEvents() {
             document.getElementById('uploadStatus').textContent = 'Select at least one file.';
             return;
         }
-        const { ok, data } = await api.uploadDatasetFiles(projectId, files);
+        const { ok, data } = await api.uploadDatasetFiles(projectId, files, datasetType, datasetName);
         if (ok) {
-            document.getElementById('uploadStatus').textContent = `${data.uploaded_count} file(s) uploaded successfully.`;
+            document.getElementById('uploadStatus').textContent = `${data.uploaded_count} ${datasetType} file(s) uploaded into "${data.dataset.name}".`;
             await loadDashboard();
             await loadDatasets(projectId);
         } else {
@@ -311,14 +324,17 @@ function bindEvents() {
     document.getElementById('augmentDatasetBtn').addEventListener('click', async () => {
         const dsId = getActiveDatasetId();
         if (!dsId) return;
-        const { ok, data } = await api.augmentDataset(dsId, {
-            resize_width: 224,
-            resize_height: 224,
-            horizontal_flip: true,
-            brightness: 1.1,
-        });
+        const opts = getActiveDatasetOptions();
+        const defaults =
+            (opts && opts.preprocessing_action && opts.preprocessing_action.defaults) || {
+                resize_width: 224,
+                resize_height: 224,
+                horizontal_flip: true,
+                brightness: 1.1,
+            };
+        const { ok, data } = await api.augmentDataset(dsId, defaults);
         if (ok) {
-            document.getElementById('uploadStatus').textContent = `Created augmented dataset "${data.name}" (v${data.version}, ${data.items} items).`;
+            document.getElementById('uploadStatus').textContent = `Created processed dataset "${data.name}" (${data.format}, v${data.version}, ${data.items} items).`;
             const projectId = document.getElementById('projectSelect').value;
             if (projectId) await loadDatasets(projectId);
         }

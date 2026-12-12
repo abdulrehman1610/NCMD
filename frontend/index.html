@@ -154,12 +154,23 @@
                                 </div>
                             </div>
                             <div id="wizardStep2" class="hidden">
-                                <select id="wizardTask">
-                                    <option value="classification">Image Classification</option>
-                                    <option value="detection">Object Detection</option>
-                                    <option value="segmentation">Segmentation</option>
-                                    <option value="multimodal">Multimodal / Zero-Shot</option>
-                                </select>
+                                <div style="display:grid;gap:10px;max-width:440px;">
+                                    <label class="field-label" for="wizardDatasetType">Dataset Type</label>
+                                    <select id="wizardDatasetType">
+                                        <option value="image">Image (Computer Vision)</option>
+                                        <option value="video">Video (Frame &amp; Action Analytics)</option>
+                                        <option value="csv">CSV / Tabular Data</option>
+                                        <option value="audio">Audio / Speech</option>
+                                        <option value="text">Text / NLP Documents</option>
+                                    </select>
+                                    <label class="field-label" for="wizardTask">Task</label>
+                                    <select id="wizardTask">
+                                        <option value="classification">Image Classification</option>
+                                        <option value="detection">Object Detection</option>
+                                        <option value="segmentation">Segmentation</option>
+                                        <option value="multimodal">Multimodal / Zero-Shot</option>
+                                    </select>
+                                </div>
                             </div>
                             <div id="wizardStep3" class="hidden">
                                 <div style="display:grid;gap:10px;max-width:480px;">
@@ -207,8 +218,17 @@
                                 <select id="projectSelect" required>
                                     <option value="">Select project</option>
                                 </select>
-                                <input id="uploadInput" type="file" multiple />
-                                <button type="submit">Upload Images or ZIP</button>
+                                <select id="datasetTypeSelect" aria-label="Dataset type">
+                                    <option value="image">Image (Computer Vision)</option>
+                                    <option value="video">Video (Frame &amp; Action Analytics)</option>
+                                    <option value="csv">CSV / Tabular Data</option>
+                                    <option value="audio">Audio / Speech</option>
+                                    <option value="text">Text / NLP Documents</option>
+                                </select>
+                                <input id="datasetNameInput" placeholder="Dataset name (optional)" />
+                                <input id="uploadInput" type="file" accept="image/*,.zip" multiple />
+                                <div id="datasetTypeHint" class="muted">Upload PNG/JPG/WebP images or a ZIP archive with class subfolders.</div>
+                                <button type="submit">Upload Dataset</button>
                             </form>
                             <div id="uploadStatus" class="muted status-line"></div>
                             <div id="datasetsView"></div>

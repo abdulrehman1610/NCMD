@@ -3,6 +3,7 @@ import { state } from './state.js';
 
 let zooModels = [];
 let zooPresets = {};
+let datasetTypeProfiles = {};
 let wizardStep = 1;
 let onWizardComplete = null;
 
@@ -23,6 +24,18 @@ function renderStepVisibility() {
     if (wizardStep === 4) {
         renderReviewSummary();
     }
+}
+
+function renderCompatibleTasks() {
+    const dsType = document.getElementById('wizardDatasetType').value || 'image';
+    const profile = datasetTypeProfiles[dsType];
+    const taskSelect = document.getElementById('wizardTask');
+    if (profile && Array.isArray(profile.compatible_tasks) && profile.compatible_tasks.length) {
+        taskSelect.innerHTML = profile.compatible_tasks
+            .map((t) => `<option value="${t.value}">${t.label}</option>`)
+            .join('');
+    }
+    renderModelCards();
 }
 
 function renderModelCards() {
@@ -52,6 +65,7 @@ function renderPresetDetails() {
 function renderReviewSummary() {
     const name = document.getElementById('wizardProjectName').value || '(untitled)';
     const desc = document.getElementById('wizardProjectDesc').value || '—';
+    const dsType = document.getElementById('wizardDatasetType').value;
     const task = document.getElementById('wizardTask').value;
     const modelId = document.getElementById('wizardModelSelect').value;
     const model = zooModels.find((m) => m.id === modelId);
@@ -61,21 +75,33 @@ function renderReviewSummary() {
         <div class="card">
             <div><strong>Project:</strong> ${name}</div>
             <div class="muted">${desc}</div>
-            <div style="margin-top:8px;"><strong>Task:</strong> ${task} | <strong>Model:</strong> ${model ? `${model.name} (${model.framework})` : modelId}</div>
+            <div style="margin-top:8px;"><strong>Dataset Type:</strong> ${dsType.toUpperCase()} | <strong>Task:</strong> ${task} | <strong>Model:</strong> ${model ? `${model.name} (${model.framework})` : modelId}</div>
             <div class="muted">Preset: ${presetKey} · epochs=${preset.epochs || 10}, lr=${preset.learning_rate || 0.001}</div>
         </div>
     `;
 }
 
 export async function loadModelZoo() {
-    const { ok, data } = await api.fetchModelZoo();
-    if (!ok) return;
-    zooModels = data.models || [];
-    zooPresets = data.presets || {};
-    renderModelCards();
+    const [zooRes, typesRes] = await Promise.all([api.fetchModelZoo(), api.fetchDatasetTypes()]);
+    if (typesRes.ok && Array.isArray(typesRes.data.types)) {
+        datasetTypeProfiles = {};
+        typesRes.data.types.forEach((p) => {
+            datasetTypeProfiles[p.id] = p;
+        });
+    }
+    if (zooRes.ok) {
+        zooModels = zooRes.data.models || [];
+        zooPresets = zooRes.data.presets || {};
+    }
+    renderCompatibleTasks();
+}
+
+export function getDatasetTypeProfileById(id) {
+    return datasetTypeProfiles[id] || null;
 }
 
 export function initWizard() {
+    document.getElementById('wizardDatasetType').addEventListener('change', renderCompatibleTasks);
     document.getElementById('wizardTask').addEventListener('change', renderModelCards);
     document.getElementById('wizardPreset').addEventListener('change', renderPresetDetails);
     document.getElementById('wizardPrevBtn').addEventListener('click', () => {

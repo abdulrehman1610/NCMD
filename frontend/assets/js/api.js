@@ -131,6 +131,14 @@ export async function createProject(name, description, organizationId = null) {
     });
 }
 
+export async function fetchDatasetTypes() {
+    return authorizedFetch('/datasets/types', {}, false);
+}
+
+export async function fetchDatasetOptions(datasetId) {
+    return authorizedFetch(`/datasets/${datasetId}/options`, {}, false);
+}
+
 export async function fetchProjectDatasets(projectId) {
     return authorizedFetch(`/projects/${projectId}/datasets`, {}, false);
 }
@@ -213,8 +221,15 @@ export async function downloadDatasetExport(datasetId, format = 'coco') {
     return true;
 }
 
-export async function uploadDatasetFiles(projectId, files) {
+export async function uploadDatasetFiles(
+    projectId,
+    files,
+    datasetFormat = 'image',
+    datasetName = 'uploaded-dataset',
+) {
     const formData = new FormData();
+    formData.append('dataset_format', datasetFormat);
+    formData.append('dataset_name', datasetName || 'uploaded-dataset');
     Array.from(files).forEach((file) => formData.append('files', file));
     return authorizedFetch(
         `/projects/${projectId}/datasets/upload`,
@@ -226,8 +241,11 @@ export async function uploadDatasetFiles(projectId, files) {
     );
 }
 
-export async function fetchModelZoo(task = '') {
-    const qs = task ? `?task=${encodeURIComponent(task)}` : '';
+export async function fetchModelZoo(task = '', datasetType = '') {
+    const params = new URLSearchParams();
+    if (task) params.set('task', task);
+    if (datasetType) params.set('dataset_type', datasetType);
+    const qs = params.toString() ? `?${params.toString()}` : '';
     return authorizedFetch(`/model-zoo${qs}`, {}, false);
 }
 
