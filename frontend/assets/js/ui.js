@@ -22,13 +22,23 @@ export function switchAuthTab(mode) {
     const registerTab = document.getElementById('registerTabBtn');
     const loginForm = document.getElementById('loginForm');
     const registerForm = document.getElementById('registerForm');
+    const heading = document.getElementById('authHeading');
+    const subtitle = document.getElementById('authSubtitle');
+    const prompt = document.getElementById('authSwitchPrompt');
     showAuthFeedback('');
 
     const isRegister = mode === 'register';
-    loginTab.classList.toggle('active', !isRegister);
-    registerTab.classList.toggle('active', isRegister);
     loginForm.classList.toggle('hidden', isRegister);
     registerForm.classList.toggle('hidden', !isRegister);
+    registerTab.classList.toggle('hidden', isRegister);
+    loginTab.classList.toggle('hidden', !isRegister);
+    if (heading) heading.textContent = isRegister ? 'Create Account' : 'Login';
+    if (subtitle) {
+        subtitle.textContent = isRegister
+            ? 'Start building vision models in minutes'
+            : 'Enter your credentials to enter AI Vision Studio';
+    }
+    if (prompt) prompt.textContent = isRegister ? 'Already a member?' : 'Not a member?';
 }
 
 export function renderAuthState(user) {
@@ -41,18 +51,42 @@ export function renderAuthState(user) {
 
     if (user) {
         authPanel.style.display = 'none';
-        appContent.style.display = 'block';
-        userBadge.textContent = `Signed in as ${user.name}`;
+        appContent.style.display = 'flex';
+        userBadge.textContent = user.name;
         logoutBtn.classList.remove('hidden');
         refreshBtn.classList.remove('hidden');
         orgSwitcher.classList.remove('hidden');
     } else {
-        authPanel.style.display = 'block';
+        authPanel.style.display = 'flex';
         appContent.style.display = 'none';
         userBadge.textContent = '';
         logoutBtn.classList.add('hidden');
         refreshBtn.classList.add('hidden');
         orgSwitcher.classList.add('hidden');
+    }
+}
+
+const SECTION_TITLES = {
+    overview: 'Overview & Wizard',
+    datasets: 'Datasets & Explorer',
+    annotator: 'Annotation Studio',
+    training: 'Training & Monitor',
+    evaluation: 'Evaluation & Registry',
+    deployments: 'Deploy & Inference',
+    assistant: 'AI Assistant & Alerts',
+    team: 'Team, Keys & Admin',
+};
+
+export function navigateToSection(sectionKey) {
+    document.querySelectorAll('.view-section').forEach((sec) => {
+        sec.classList.toggle('hidden', sec.getAttribute('data-section') !== sectionKey);
+    });
+    document.querySelectorAll('.nav-item').forEach((btn) => {
+        btn.classList.toggle('active', btn.getAttribute('data-nav') === sectionKey);
+    });
+    const titleEl = document.getElementById('activeSectionTitle');
+    if (titleEl && SECTION_TITLES[sectionKey]) {
+        titleEl.textContent = SECTION_TITLES[sectionKey];
     }
 }
 

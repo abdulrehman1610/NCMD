@@ -9,298 +9,419 @@
 </head>
 
 <body>
-    <div class="shell">
-        <div class="topbar">
-            <div>
-                <h1 class="topbar-title">AI Vision Studio</h1>
-                <div class="muted">No-code AI workspace for datasets, training, evaluation, and deployment</div>
-            </div>
-            <div class="topbar-actions">
-                <select id="orgSwitcher" class="hidden" aria-label="Active organization"></select>
-                <div id="userBadge" class="muted"></div>
-                <button id="refreshDashboardBtn" class="hidden" type="button">Refresh Dashboard</button>
-                <button id="logoutBtn" class="btn-secondary hidden" type="button">Sign Out</button>
-            </div>
-        </div>
+    <!-- ====================================================================
+         AUTHENTICATION SPLIT-CARD STAGE
+         ==================================================================== -->
+    <main id="authPanel" class="auth-stage">
+        <div class="auth-split-card">
+            <section class="auth-left">
+                <div class="auth-left-inner">
+                    <h1 id="authHeading" class="auth-heading">Login</h1>
+                    <p id="authSubtitle" class="auth-subtitle">Enter your credentials to enter AI Vision Studio</p>
 
-        <div class="panel" id="authPanel">
-            <div class="tab-bar">
-                <button id="loginTabBtn" class="tab-btn active" type="button">Sign In</button>
-                <button id="registerTabBtn" class="tab-btn" type="button">Create Account</button>
-            </div>
-            <div id="authFeedback" class="alert hidden" role="alert"></div>
+                    <div id="authFeedback" class="alert hidden" role="alert"></div>
 
-            <form id="loginForm">
-                <input id="loginEmail" type="email" placeholder="Email (demo@visionstudio.ai)" required />
-                <input id="loginPassword" placeholder="Password" type="password" required />
-                <button type="submit">Sign In</button>
-            </form>
-
-            <form id="registerForm" class="hidden">
-                <input id="registerName" placeholder="Full name" required />
-                <input id="registerEmail" type="email" placeholder="Work email" required />
-                <input id="registerPassword" placeholder="Password (min 6 chars)" type="password" minlength="6" required />
-                <button type="submit">Create Account</button>
-            </form>
-        </div>
-
-        <div id="appContent" style="display:none;">
-            <div class="cards" id="summaryCards"></div>
-
-            <div class="panel" id="projectWizardPanel">
-                <h3>Guided Project Wizard &amp; Model Zoo</h3>
-                <div class="tab-bar">
-                    <span id="wizardPill1" class="tab-btn active">1. Project</span>
-                    <span id="wizardPill2" class="tab-btn">2. Task</span>
-                    <span id="wizardPill3" class="tab-btn">3. Model &amp; Preset</span>
-                    <span id="wizardPill4" class="tab-btn">4. Review &amp; Launch</span>
-                </div>
-                <div id="wizardStep1">
-                    <div style="display:grid;gap:10px;max-width:420px;">
-                        <input id="wizardProjectName" placeholder="Project name (e.g. PCB Defect Detector)" />
-                        <textarea id="wizardProjectDesc" placeholder="What should this model recognize?"></textarea>
-                    </div>
-                </div>
-                <div id="wizardStep2" class="hidden">
-                    <select id="wizardTask">
-                        <option value="classification">Image Classification</option>
-                        <option value="detection">Object Detection</option>
-                        <option value="segmentation">Segmentation</option>
-                        <option value="multimodal">Multimodal / Zero-Shot</option>
-                    </select>
-                </div>
-                <div id="wizardStep3" class="hidden">
-                    <div style="display:grid;gap:10px;max-width:480px;">
-                        <select id="wizardModelSelect"></select>
-                        <select id="wizardPreset">
-                            <option value="basic">Basic Preset (Fast)</option>
-                            <option value="advanced">Advanced Preset (Balanced)</option>
-                            <option value="expert">Expert Preset (Full Fine-Tune)</option>
-                        </select>
-                        <div id="wizardPresetDetails" class="muted"></div>
-                    </div>
-                </div>
-                <div id="wizardStep4" class="hidden">
-                    <div id="wizardReview"></div>
-                </div>
-                <div class="toolbar" style="margin-top:14px;">
-                    <button id="wizardPrevBtn" class="btn-secondary hidden" type="button">Back</button>
-                    <button id="wizardNextBtn" type="button">Next Step</button>
-                    <button id="wizardLaunchBtn" class="hidden" type="button">Create &amp; Launch Run</button>
-                </div>
-                <div id="wizardStatus" class="muted status-line"></div>
-            </div>
-
-            <div class="panel">
-                <h3>Create Project</h3>
-                <form id="projectForm">
-                    <input id="projectName" placeholder="Project name" required />
-                    <textarea id="projectDescription" placeholder="Project description"></textarea>
-                    <button type="submit">Create Project</button>
-                </form>
-            </div>
-
-            <div class="panel">
-                <h3>Projects</h3>
-                <div id="projectsTable"></div>
-            </div>
-
-            <div class="panel">
-                <h3>Dataset Manager</h3>
-                <form id="uploadForm">
-                    <select id="projectSelect" required>
-                        <option value="">Select project</option>
-                    </select>
-                    <input id="uploadInput" type="file" multiple />
-                    <button type="submit">Upload Dataset</button>
-                </form>
-                <div id="uploadStatus" class="muted status-line"></div>
-                <div id="datasetsView"></div>
-                <div id="validationReportView" class="status-line"></div>
-            </div>
-
-            <div class="panel hidden" id="explorerPanel">
-                <h3 id="explorerTitle">Dataset Explorer</h3>
-                <div class="toolbar">
-                    <input id="explorerSearch" placeholder="Search filename or label..." />
-                    <select id="explorerSplitFilter">
-                        <option value="">All splits</option>
-                        <option value="train">Train</option>
-                        <option value="val">Validation</option>
-                        <option value="test">Test</option>
-                    </select>
-                    <button id="explorerViewToggle" class="btn-secondary" type="button">Switch to List</button>
-                    <button id="autoLabelDatasetBtn" type="button">Auto-Label Dataset</button>
-                    <button id="augmentDatasetBtn" class="btn-secondary" type="button">Augment (Flip + Resize)</button>
-                    <select id="exportFormatSelect" aria-label="Export format">
-                        <option value="coco">COCO ZIP</option>
-                        <option value="yolo">YOLO ZIP</option>
-                        <option value="voc">Pascal VOC ZIP</option>
-                        <option value="csv">CSV ZIP</option>
-                    </select>
-                    <button id="exportDatasetBtn" class="btn-secondary" type="button">Export ZIP</button>
-                </div>
-                <div class="split-layout">
-                    <div id="explorerItems"></div>
-                    <div class="card" id="explorerInspector">
-                        <div class="muted">Select an item to inspect metadata.</div>
-                    </div>
-                </div>
-            </div>
-
-            <div class="panel hidden" id="annotatorPanel">
-                <h3 id="annotatorTitle">Annotation Studio</h3>
-                <div class="toolbar">
-                    <input id="annotationLabelInput" value="defect" placeholder="Class label" />
-                    <select id="annotationModeSelect">
-                        <option value="bbox">Bounding Box (B)</option>
-                        <option value="polygon">Polygon (P)</option>
-                    </select>
-                    <button id="finishPolygonBtn" class="btn-secondary hidden" type="button">Finish Polygon</button>
-                    <button id="clearPendingDrawBtn" class="btn-secondary" type="button">Reset Draw</button>
-                </div>
-                <div class="split-layout">
-                    <div class="canvas-wrap">
-                        <canvas id="annotationCanvas" width="640" height="420"></canvas>
-                    </div>
-                    <div class="card">
-                        <h4>Annotations</h4>
-                        <div id="annotationStatus" class="muted"></div>
-                        <div id="annotationList"></div>
-                    </div>
-                </div>
-            </div>
-
-            <div class="panel">
-                <h3>Training Run</h3>
-                <form id="trainingForm">
-                    <select id="trainingProjectSelect" required>
-                        <option value="">Select project</option>
-                    </select>
-                    <input id="trainingName" placeholder="Training run name" required />
-                    <input id="trainingFramework" placeholder="Framework (e.g. PyTorch)" required />
-                    <input id="trainingModel" placeholder="Model name (e.g. YOLOv8)" required />
-                    <button type="submit">Start Training</button>
-                </form>
-                <div id="trainingStatus" class="muted status-line"></div>
-
-                <div style="margin-top:16px;border-top:1px solid rgba(255,255,255,0.08);padding-top:14px;">
-                    <h4>Live Experiment Monitor &amp; Logs</h4>
-                    <div class="toolbar">
-                        <select id="monitorRunSelect"><option value="">Select training run</option></select>
-                        <button id="refreshMonitorBtn" class="btn-secondary" type="button">Refresh Telemetry</button>
-                        <button id="runControl_pause" class="btn-secondary" type="button">Pause</button>
-                        <button id="runControl_resume" class="btn-secondary" type="button">Resume</button>
-                        <button id="runControl_stop" class="btn-secondary" type="button">Stop</button>
-                    </div>
-                    <div id="monitorStatus" class="muted"></div>
-                    <div class="cards" style="margin-top:10px;">
-                        <div class="card" id="lossChartContainer"></div>
-                        <div class="card" id="accChartContainer"></div>
-                    </div>
-                    <pre id="trainingLogTerminal" style="background:#08101e;padding:12px;border-radius:10px;max-height:180px;overflow:auto;font-size:0.82rem;"></pre>
-                </div>
-            </div>
-
-            <div class="panel">
-                <h3>Evaluation</h3>
-                <form id="evaluationForm">
-                    <select id="evaluationProjectSelect" required>
-                        <option value="">Select project</option>
-                    </select>
-                    <input id="evaluationMetric" placeholder="Metric (e.g. mAP)" required />
-                    <input id="evaluationScore" placeholder="Score (0.00 - 1.00)" type="number" step="0.01" min="0"
-                        max="1" required />
-                    <button type="submit">Submit Evaluation</button>
-                </form>
-                <div id="evaluationStatus" class="muted status-line"></div>
-                <div class="toolbar" style="margin-top:12px;">
-                    <button id="autoEvaluateSelectedRunBtn" class="btn-secondary" type="button">Auto-Evaluate Selected Run</button>
-                    <button id="registerSelectedRunBtn" type="button">Register Model Version</button>
-                </div>
-                <div id="evaluationMatrixView" class="status-line"></div>
-                <div id="modelRegistryView" class="status-line"></div>
-            </div>
-
-            <div class="panel">
-                <h3>AI Assistant &amp; Workspace Notifications</h3>
-                <div class="split-layout">
-                    <div>
-                        <form id="assistantForm">
-                            <select id="assistantProjectSelect" required>
-                                <option value="">Select project</option>
-                            </select>
-                            <input id="assistantQuestion" placeholder="Ask: Which model should I use or how do I improve F1?" />
-                            <button type="submit">Get AI Recommendations</button>
-                        </form>
-                        <div id="assistantOutput" class="status-line"></div>
-                    </div>
-                    <div>
-                        <h4>Notifications</h4>
-                        <div id="notificationsView"></div>
-                    </div>
-                </div>
-            </div>
-
-            <div class="panel">
-                <h3>Team &amp; Organizations</h3>
-                <form id="orgForm">
-                    <input id="orgName" placeholder="New organization name" required />
-                    <button type="submit">Create Organization</button>
-                </form>
-                <form id="inviteForm" style="margin-top: 12px;">
-                    <input id="inviteEmail" type="email" placeholder="Registered user email" required />
-                    <select id="inviteRole">
-                        <option value="member">Member</option>
-                        <option value="admin">Admin</option>
-                        <option value="viewer">Viewer</option>
-                    </select>
-                    <button type="submit">Invite Member</button>
-                </form>
-                <div id="teamStatus" class="muted status-line"></div>
-                <div id="orgMembersView"></div>
-            </div>
-
-            <div class="panel">
-                <h3>Security, API Keys &amp; Admin Console</h3>
-                <div class="split-layout">
-                    <div>
-                        <form id="apiKeyForm">
-                            <input id="apiKeyName" placeholder="API key name (e.g. edge-camera-01)" required />
-                            <button type="submit">Generate Inference API Key</button>
-                        </form>
-                        <div id="apiKeyOutput" class="muted status-line" style="word-break:break-all;"></div>
-                    </div>
-                    <div>
-                        <button id="loadAdminBtn" class="btn-secondary" type="button">Load Admin Overview &amp; Audit Logs</button>
-                        <div id="adminOverviewView" class="status-line"></div>
-                    </div>
-                </div>
-            </div>
-
-            <div class="panel">
-                <h3>Deployment</h3>
-                <form id="deploymentForm">
-                    <select id="deploymentProjectSelect" required>
-                        <option value="">Select project</option>
-                    </select>
-                    <input id="deploymentName" placeholder="Deployment name" required />
-                    <input id="deploymentEnvironment" placeholder="Environment (production/staging)" required />
-                    <button type="submit">Deploy</button>
-                </form>
-                <div id="deploymentStatus" class="muted status-line"></div>
-                <div id="deploymentsTableView" class="status-line"></div>
-
-                <div style="margin-top:16px;border-top:1px solid rgba(255,255,255,0.08);padding-top:14px;">
-                    <h4>Live Inference Playground</h4>
-                    <form id="inferenceForm">
-                        <select id="inferenceDeploymentSelect" required>
-                            <option value="">Select deployment</option>
-                        </select>
-                        <input id="inferenceImageInput" type="file" accept="image/*" required />
-                        <button type="submit">Run Prediction</button>
+                    <form id="loginForm" class="auth-form">
+                        <div class="field-group">
+                            <label class="field-label" for="loginEmail">Email</label>
+                            <input id="loginEmail" type="email" placeholder="demo@visionstudio.ai" required />
+                        </div>
+                        <div class="field-group">
+                            <label class="field-label" for="loginPassword">Password</label>
+                            <input id="loginPassword" type="password" placeholder="••••••••" required />
+                        </div>
+                        <div class="auth-row">
+                            <label class="checkbox-label">
+                                <input id="rememberMeCheck" type="checkbox" checked />
+                                <span>Remember me</span>
+                            </label>
+                            <button id="fillDemoBtn" class="link-btn link-subtle" type="button">Use demo account</button>
+                        </div>
+                        <button type="submit" class="btn-full">Login</button>
                     </form>
-                    <div id="inferenceResultView" class="status-line"></div>
+
+                    <form id="registerForm" class="auth-form hidden">
+                        <div class="field-group">
+                            <label class="field-label" for="registerName">Full name</label>
+                            <input id="registerName" placeholder="Ada Lovelace" required />
+                        </div>
+                        <div class="field-group">
+                            <label class="field-label" for="registerEmail">Email</label>
+                            <input id="registerEmail" type="email" placeholder="you@company.com" required />
+                        </div>
+                        <div class="field-group">
+                            <label class="field-label" for="registerPassword">Password</label>
+                            <input id="registerPassword" type="password" placeholder="Min 6 characters" minlength="6" required />
+                        </div>
+                        <button type="submit" class="btn-full">Create account</button>
+                    </form>
+
+                    <div class="auth-footer">
+                        <span id="authSwitchPrompt">Not a member?</span>
+                        <button id="registerTabBtn" class="link-btn" type="button">Create an account</button>
+                        <button id="loginTabBtn" class="link-btn hidden" type="button">Sign in</button>
+                    </div>
+                </div>
+            </section>
+
+            <aside class="auth-right" aria-label="AI Vision Studio showcase">
+                <img class="auth-art-img" src="/assets/img/vision-hero.jpg" alt="Luminous glass prism floating over twilight peaks" />
+                <div class="auth-art-scrim"></div>
+                <div class="brand-orb" title="AI Vision Studio">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <polygon points="12 3 21 19 3 19"></polygon>
+                        <circle cx="12" cy="14" r="2.2" fill="currentColor" stroke="none"></circle>
+                    </svg>
+                </div>
+                <div class="auth-art-copy">
+                    <span class="auth-art-eyebrow">AI Vision Studio</span>
+                    <p class="auth-art-headline">See Beyond Data.<br />Build Vision <strong>Models</strong></p>
+                </div>
+            </aside>
+        </div>
+    </main>
+
+    <!-- ====================================================================
+         AUTHENTICATED WORKSPACE SHELL
+         ==================================================================== -->
+    <div id="appContent" class="workspace-stage" style="display:none;">
+        <div class="workspace-shell">
+            <aside class="sidebar">
+                <div class="sidebar-brand">
+                    <div class="brand-orb">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <polygon points="12 3 21 19 3 19"></polygon>
+                            <circle cx="12" cy="14" r="2" fill="currentColor" stroke="none"></circle>
+                        </svg>
+                    </div>
+                    <div>
+                        <div class="sidebar-brand-title">AI Vision Studio</div>
+                        <div class="sidebar-brand-sub">No-Code Vision Platform</div>
+                    </div>
+                </div>
+
+                <nav class="sidebar-nav" aria-label="Workspace navigation">
+                    <button class="nav-item active" type="button" data-nav="overview">Overview &amp; Wizard</button>
+                    <button class="nav-item" type="button" data-nav="datasets">Datasets &amp; Explorer</button>
+                    <button class="nav-item" type="button" data-nav="annotator">Annotation Studio</button>
+                    <button class="nav-item" type="button" data-nav="training">Training &amp; Monitor</button>
+                    <button class="nav-item" type="button" data-nav="evaluation">Evaluation &amp; Registry</button>
+                    <button class="nav-item" type="button" data-nav="deployments">Deploy &amp; Inference</button>
+                    <button class="nav-item" type="button" data-nav="assistant">AI Assistant &amp; Alerts</button>
+                    <button class="nav-item" type="button" data-nav="team">Team, Keys &amp; Admin</button>
+                </nav>
+
+                <div class="sidebar-art-badge">
+                    <img src="/assets/img/vision-hero.jpg" alt="" />
+                    <div>
+                        <strong>Vision Pipeline Ready</strong><br />
+                        Upload, annotate, train &amp; deploy from one workspace.
+                    </div>
+                </div>
+            </aside>
+
+            <div class="workspace-main">
+                <header class="topbar">
+                    <div>
+                        <h1 id="activeSectionTitle" class="topbar-title">Overview &amp; Wizard</h1>
+                        <div class="muted">No-code workspace for computer vision datasets, training, and live inference</div>
+                    </div>
+                    <div class="topbar-actions">
+                        <select id="orgSwitcher" class="hidden" aria-label="Active organization"></select>
+                        <div id="userBadge" class="user-pill"></div>
+                        <button id="refreshDashboardBtn" class="btn-secondary hidden" type="button">Refresh</button>
+                        <button id="logoutBtn" class="hidden" type="button">Sign Out</button>
+                    </div>
+                </header>
+
+                <div class="workspace-body">
+                    <!-- SECTION 1: OVERVIEW & WIZARD -->
+                    <section class="view-section" data-section="overview">
+                        <div class="cards" id="summaryCards"></div>
+
+                        <div class="panel" id="projectWizardPanel">
+                            <h3>Guided Project Wizard &amp; Model Zoo</h3>
+                            <div class="tab-bar">
+                                <span id="wizardPill1" class="tab-btn active">1. Project</span>
+                                <span id="wizardPill2" class="tab-btn">2. Task</span>
+                                <span id="wizardPill3" class="tab-btn">3. Model &amp; Preset</span>
+                                <span id="wizardPill4" class="tab-btn">4. Review &amp; Launch</span>
+                            </div>
+                            <div id="wizardStep1">
+                                <div style="display:grid;gap:10px;max-width:440px;">
+                                    <input id="wizardProjectName" placeholder="Project name (e.g. PCB Defect Detector)" />
+                                    <textarea id="wizardProjectDesc" placeholder="What should this model recognize?"></textarea>
+                                </div>
+                            </div>
+                            <div id="wizardStep2" class="hidden">
+                                <select id="wizardTask">
+                                    <option value="classification">Image Classification</option>
+                                    <option value="detection">Object Detection</option>
+                                    <option value="segmentation">Segmentation</option>
+                                    <option value="multimodal">Multimodal / Zero-Shot</option>
+                                </select>
+                            </div>
+                            <div id="wizardStep3" class="hidden">
+                                <div style="display:grid;gap:10px;max-width:480px;">
+                                    <select id="wizardModelSelect"></select>
+                                    <select id="wizardPreset">
+                                        <option value="basic">Basic Preset (Fast)</option>
+                                        <option value="advanced">Advanced Preset (Balanced)</option>
+                                        <option value="expert">Expert Preset (Full Fine-Tune)</option>
+                                    </select>
+                                    <div id="wizardPresetDetails" class="muted"></div>
+                                </div>
+                            </div>
+                            <div id="wizardStep4" class="hidden">
+                                <div id="wizardReview"></div>
+                            </div>
+                            <div class="toolbar" style="margin-top:14px;">
+                                <button id="wizardPrevBtn" class="btn-secondary hidden" type="button">Back</button>
+                                <button id="wizardNextBtn" type="button">Next Step</button>
+                                <button id="wizardLaunchBtn" class="hidden" type="button">Create &amp; Launch Run</button>
+                            </div>
+                            <div id="wizardStatus" class="muted status-line"></div>
+                        </div>
+
+                        <div class="split-layout">
+                            <div class="panel">
+                                <h3>Projects</h3>
+                                <div id="projectsTable"></div>
+                            </div>
+                            <div class="panel">
+                                <h3>Quick Create Project</h3>
+                                <form id="projectForm">
+                                    <input id="projectName" placeholder="Project name" required />
+                                    <textarea id="projectDescription" placeholder="Project description"></textarea>
+                                    <button type="submit">Create Project</button>
+                                </form>
+                            </div>
+                        </div>
+                    </section>
+
+                    <!-- SECTION 2: DATASETS & EXPLORER -->
+                    <section class="view-section hidden" data-section="datasets">
+                        <div class="panel">
+                            <h3>Dataset Manager &amp; Validation</h3>
+                            <form id="uploadForm">
+                                <select id="projectSelect" required>
+                                    <option value="">Select project</option>
+                                </select>
+                                <input id="uploadInput" type="file" multiple />
+                                <button type="submit">Upload Images or ZIP</button>
+                            </form>
+                            <div id="uploadStatus" class="muted status-line"></div>
+                            <div id="datasetsView"></div>
+                            <div id="validationReportView" class="status-line"></div>
+                        </div>
+
+                        <div class="panel hidden" id="explorerPanel">
+                            <h3 id="explorerTitle">Dataset Explorer</h3>
+                            <div class="toolbar">
+                                <input id="explorerSearch" placeholder="Search filename or label..." />
+                                <select id="explorerSplitFilter">
+                                    <option value="">All splits</option>
+                                    <option value="train">Train</option>
+                                    <option value="val">Validation</option>
+                                    <option value="test">Test</option>
+                                </select>
+                                <button id="explorerViewToggle" class="btn-secondary" type="button">Switch to List</button>
+                                <button id="autoLabelDatasetBtn" type="button">Auto-Label Dataset</button>
+                                <button id="augmentDatasetBtn" class="btn-secondary" type="button">Augment (Flip + Resize)</button>
+                                <select id="exportFormatSelect" aria-label="Export format">
+                                    <option value="coco">COCO ZIP</option>
+                                    <option value="yolo">YOLO ZIP</option>
+                                    <option value="voc">Pascal VOC ZIP</option>
+                                    <option value="csv">CSV ZIP</option>
+                                </select>
+                                <button id="exportDatasetBtn" class="btn-secondary" type="button">Export ZIP</button>
+                            </div>
+                            <div class="split-layout">
+                                <div id="explorerItems"></div>
+                                <div class="card" id="explorerInspector">
+                                    <div class="muted">Select an item to inspect metadata.</div>
+                                </div>
+                            </div>
+                        </div>
+                    </section>
+
+                    <!-- SECTION 3: ANNOTATION STUDIO -->
+                    <section class="view-section hidden" data-section="annotator">
+                        <div class="panel" id="annotatorPanel">
+                            <h3 id="annotatorTitle">Annotation Studio</h3>
+                            <p class="muted" style="margin-top:0;">Pick any image from Datasets &amp; Explorer, then draw bounding boxes (B) or polygons (P).</p>
+                            <div class="toolbar">
+                                <input id="annotationLabelInput" value="defect" placeholder="Class label" />
+                                <select id="annotationModeSelect">
+                                    <option value="bbox">Bounding Box (B)</option>
+                                    <option value="polygon">Polygon (P)</option>
+                                </select>
+                                <button id="finishPolygonBtn" class="btn-secondary hidden" type="button">Finish Polygon</button>
+                                <button id="clearPendingDrawBtn" class="btn-secondary" type="button">Reset Draw</button>
+                            </div>
+                            <div class="split-layout">
+                                <div class="canvas-wrap">
+                                    <canvas id="annotationCanvas" width="640" height="420"></canvas>
+                                </div>
+                                <div class="card">
+                                    <h4>Annotations</h4>
+                                    <div id="annotationStatus" class="muted"></div>
+                                    <div id="annotationList"></div>
+                                </div>
+                            </div>
+                        </div>
+                    </section>
+
+                    <!-- SECTION 4: TRAINING & MONITOR -->
+                    <section class="view-section hidden" data-section="training">
+                        <div class="panel">
+                            <h3>Launch Training Run</h3>
+                            <form id="trainingForm">
+                                <select id="trainingProjectSelect" required>
+                                    <option value="">Select project</option>
+                                </select>
+                                <input id="trainingName" placeholder="Training run name" required />
+                                <input id="trainingFramework" placeholder="Framework (e.g. PyTorch)" required />
+                                <input id="trainingModel" placeholder="Model name (e.g. YOLOv8)" required />
+                                <button type="submit">Start Training</button>
+                            </form>
+                            <div id="trainingStatus" class="muted status-line"></div>
+                        </div>
+
+                        <div class="panel">
+                            <h3>Live Experiment Monitor &amp; Logs</h3>
+                            <div class="toolbar">
+                                <select id="monitorRunSelect"><option value="">Select training run</option></select>
+                                <button id="refreshMonitorBtn" class="btn-secondary" type="button">Refresh Telemetry</button>
+                                <button id="runControl_pause" class="btn-secondary" type="button">Pause</button>
+                                <button id="runControl_resume" class="btn-secondary" type="button">Resume</button>
+                                <button id="runControl_stop" class="btn-secondary" type="button">Stop</button>
+                            </div>
+                            <div id="monitorStatus" class="muted"></div>
+                            <div class="cards" style="margin-top:12px;">
+                                <div class="card" id="lossChartContainer"></div>
+                                <div class="card" id="accChartContainer"></div>
+                            </div>
+                            <pre id="trainingLogTerminal" class="log-terminal"></pre>
+                        </div>
+                    </section>
+
+                    <!-- SECTION 5: EVALUATION & REGISTRY -->
+                    <section class="view-section hidden" data-section="evaluation">
+                        <div class="panel">
+                            <h3>Evaluation &amp; Model Registry</h3>
+                            <form id="evaluationForm">
+                                <select id="evaluationProjectSelect" required>
+                                    <option value="">Select project</option>
+                                </select>
+                                <input id="evaluationMetric" placeholder="Metric (e.g. mAP)" required />
+                                <input id="evaluationScore" placeholder="Score (0.00 - 1.00)" type="number" step="0.01" min="0" max="1" required />
+                                <button type="submit">Submit Manual Evaluation</button>
+                            </form>
+                            <div id="evaluationStatus" class="muted status-line"></div>
+                            <div class="toolbar" style="margin-top:14px;">
+                                <button id="autoEvaluateSelectedRunBtn" class="btn-secondary" type="button">Auto-Evaluate Selected Run</button>
+                                <button id="registerSelectedRunBtn" type="button">Register Model Version</button>
+                            </div>
+                            <div id="evaluationMatrixView" class="status-line"></div>
+                            <div id="modelRegistryView" class="status-line"></div>
+                        </div>
+                    </section>
+
+                    <!-- SECTION 6: DEPLOY & INFERENCE -->
+                    <section class="view-section hidden" data-section="deployments">
+                        <div class="panel">
+                            <h3>Model Deployments</h3>
+                            <form id="deploymentForm">
+                                <select id="deploymentProjectSelect" required>
+                                    <option value="">Select project</option>
+                                </select>
+                                <input id="deploymentName" placeholder="Deployment name" required />
+                                <input id="deploymentEnvironment" placeholder="Environment (production/staging)" required />
+                                <button type="submit">Deploy Model</button>
+                            </form>
+                            <div id="deploymentStatus" class="muted status-line"></div>
+                            <div id="deploymentsTableView" class="status-line"></div>
+                        </div>
+
+                        <div class="panel">
+                            <h3>Live Inference Playground</h3>
+                            <form id="inferenceForm">
+                                <select id="inferenceDeploymentSelect" required>
+                                    <option value="">Select deployment</option>
+                                </select>
+                                <input id="inferenceImageInput" type="file" accept="image/*" required />
+                                <button type="submit">Run Live Prediction</button>
+                            </form>
+                            <div id="inferenceResultView" class="status-line"></div>
+                        </div>
+                    </section>
+
+                    <!-- SECTION 7: AI ASSISTANT & ALERTS -->
+                    <section class="view-section hidden" data-section="assistant">
+                        <div class="panel">
+                            <h3>AI Assistant &amp; Workspace Notifications</h3>
+                            <div class="split-layout">
+                                <div>
+                                    <form id="assistantForm">
+                                        <select id="assistantProjectSelect" required>
+                                            <option value="">Select project</option>
+                                        </select>
+                                        <input id="assistantQuestion" placeholder="Ask: Which model should I use or how do I improve F1?" />
+                                        <button type="submit">Get AI Recommendations</button>
+                                    </form>
+                                    <div id="assistantOutput" class="status-line"></div>
+                                </div>
+                                <div>
+                                    <h4>Notifications</h4>
+                                    <div id="notificationsView"></div>
+                                </div>
+                            </div>
+                        </div>
+                    </section>
+
+                    <!-- SECTION 8: TEAM, API KEYS & ADMIN -->
+                    <section class="view-section hidden" data-section="team">
+                        <div class="panel">
+                            <h3>Team &amp; Organizations</h3>
+                            <div class="split-layout">
+                                <div>
+                                    <form id="orgForm">
+                                        <input id="orgName" placeholder="New organization name" required />
+                                        <button type="submit">Create Organization</button>
+                                    </form>
+                                    <form id="inviteForm" style="margin-top:14px;">
+                                        <input id="inviteEmail" type="email" placeholder="Registered user email" required />
+                                        <select id="inviteRole">
+                                            <option value="member">Member</option>
+                                            <option value="admin">Admin</option>
+                                            <option value="viewer">Viewer</option>
+                                        </select>
+                                        <button type="submit">Invite Member</button>
+                                    </form>
+                                    <div id="teamStatus" class="muted status-line"></div>
+                                </div>
+                                <div id="orgMembersView"></div>
+                            </div>
+                        </div>
+
+                        <div class="panel">
+                            <h3>Security, API Keys &amp; Admin Console</h3>
+                            <div class="split-layout">
+                                <div>
+                                    <form id="apiKeyForm">
+                                        <input id="apiKeyName" placeholder="API key name (e.g. edge-camera-01)" required />
+                                        <button type="submit">Generate Inference API Key</button>
+                                    </form>
+                                    <div id="apiKeyOutput" class="muted status-line" style="word-break:break-all;"></div>
+                                </div>
+                                <div>
+                                    <button id="loadAdminBtn" class="btn-secondary" type="button">Load Admin Overview &amp; Audit Logs</button>
+                                    <div id="adminOverviewView" class="status-line"></div>
+                                </div>
+                            </div>
+                        </div>
+                    </section>
                 </div>
             </div>
         </div>

@@ -5,6 +5,7 @@ import { clearSession, loadStoredSession, setSession, state } from './state.js';
 import { initTrainingMonitor, refreshTrainingMonitor } from './training_monitor.js';
 import { initWizard, loadModelZoo, setOnWizardComplete } from './wizard.js';
 import {
+    navigateToSection,
     populateProjectSelectors,
     renderAuthState,
     renderDatasetsList,
@@ -146,6 +147,25 @@ async function loadDatasets(projectId) {
 }
 
 function bindEvents() {
+    document.querySelectorAll('.nav-item').forEach((btn) => {
+        btn.addEventListener('click', () => {
+            const target = btn.getAttribute('data-nav');
+            if (target) navigateToSection(target);
+        });
+    });
+
+    const fillDemoBtn = document.getElementById('fillDemoBtn');
+    if (fillDemoBtn) {
+        fillDemoBtn.addEventListener('click', () => {
+            document.getElementById('loginEmail').value = 'demo@visionstudio.ai';
+            document.getElementById('loginPassword').value = 'password123';
+        });
+    }
+
+    document.getElementById('projectSelect').addEventListener('change', (event) => {
+        if (event.target.value) loadDatasets(event.target.value);
+    });
+
     document.getElementById('loginTabBtn').addEventListener('click', () => switchAuthTab('login'));
     document.getElementById('registerTabBtn').addEventListener('click', () => switchAuthTab('register'));
     document.getElementById('refreshDashboardBtn').addEventListener('click', loadDashboard);
@@ -510,7 +530,10 @@ initExplorer();
 initAnnotator();
 initWizard();
 initTrainingMonitor();
-setOnSelectItem((datasetId, item) => openAnnotator(datasetId, item));
+setOnSelectItem((datasetId, item) => {
+    navigateToSection('annotator');
+    openAnnotator(datasetId, item);
+});
 setOnWizardComplete(() => loadDashboard());
 bindEvents();
 if (restoredUser) {
