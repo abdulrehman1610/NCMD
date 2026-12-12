@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from collections.abc import Generator
 
+from sqlalchemy import inspect, text
 from sqlmodel import Session, SQLModel, create_engine, select
 
 from app.core.config import settings
@@ -22,6 +23,35 @@ def serialize_model(instance: SQLModel) -> dict[str, object]:
     if hasattr(instance, "model_dump"):
         return instance.model_dump()
     return instance.dict()
+
+
+def _sync_sqlite_columns() -> None:
+    """Add any newly introduced nullable/defaulted columns on existing SQLite tables."""
+    if not settings.database_url.startswith("sqlite"):
+        return
+    inspector = inspect(engine)
+    existing_tables = set(inspector.get_table_names())
+    with engine.begin() as conn:
+        for table in SQLModel.metadata.sorted_tables:
+            if table.name not in existing_tables:
+                continue
+            existing_cols = {col["name"] for col in inspector.get_columns(table.name)}
+            for col in table.columns:
+                if col.name in existing_cols:
+                    continue
+                col_type = col.type.compile(engine.dialect)
+                default_clause = ""
+                if col.default is not None and isinstance(col.default.arg, (str, int, float, bool)):
+                    val = col.default.arg
+                    if isinstance(val, bool):
+                        default_clause = f" DEFAULT {1 if val else 0}"
+                    elif isinstance(val, str):
+                        default_clause = f" DEFAULT '{val}'"
+                    else:
+                        default_clause = f" DEFAULT {val}"
+                conn.execute(
+                    text(f'ALTER TABLE "{table.name}" ADD COLUMN "{col.name}" {col_type}{default_clause}')
+                )
 
 
 def create_db_and_seed() -> None:
@@ -52,6 +82,7 @@ def create_db_and_seed() -> None:
     )
 
     SQLModel.metadata.create_all(engine)
+    _sync_sqlite_columns()
 
     with Session(engine) as session:
         demo_user = session.exec(select(User)).first()
